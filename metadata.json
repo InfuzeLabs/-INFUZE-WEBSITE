@@ -1,0 +1,6 @@
+{
+  "name": "INFUZE",
+  "description": "INFUZE — Your Cinema. Your Way. A clean, cinematic Android media player with a pure black OLED interface.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
