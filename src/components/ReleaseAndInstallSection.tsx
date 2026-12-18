@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ArrowDownToLine, ArrowUpRight, Check, Copy } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpRight, Check, Copy, Lock } from 'lucide-react';
 import {
   INSTALL_STEPS,
   RELEASE_CONFIG,
   SITE_CONFIG,
 } from '../config/site';
 import { InfuzeLogo } from './InfuzeLogo';
+import { trackDownload } from '../utils/tracking';
 
 interface ReleaseAndInstallSectionProps {
   downloadHref: string;
@@ -87,6 +88,7 @@ export const ReleaseAndInstallSection: React.FC<
                 <a
                   href={downloadHref}
                   download={downloadFilename}
+                  onClick={trackDownload}
                   className="inline-flex items-center justify-center gap-2.5 w-full px-6 py-3.5 text-sm font-semibold text-black bg-white rounded-xl hover:bg-neutral-200 active:scale-[0.98] transition-all duration-150 whitespace-nowrap"
                 >
                   <ArrowDownToLine className="w-4 h-4" aria-hidden="true" />
@@ -324,6 +326,14 @@ export const ReleaseAndInstallSection: React.FC<
               className="hover:text-white transition-colors"
             >
               GitHub
+            </a>
+            <a
+              href="#admin"
+              className="hover:text-white transition-colors inline-flex items-center gap-1 text-neutral-500 hover:text-neutral-300"
+              title="Download Analytics Dashboard"
+            >
+              <Lock className="w-3 h-3" />
+              <span>Admin</span>
             </a>
           </div>
         </div>

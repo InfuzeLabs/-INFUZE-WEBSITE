@@ -4,6 +4,7 @@ import { ArrowDownToLine, Film } from 'lucide-react';
 import { InfuzeLogo } from './InfuzeLogo';
 import { ExperienceSection } from './ExperienceSection';
 import { HERO_BACKDROP_IMAGE, SITE_CONFIG } from '../config/site';
+import { trackDownload } from '../utils/tracking';
 
 interface HeroSectionProps {
   downloadHref: string;
@@ -94,6 +95,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <a
                 href={downloadHref}
                 download={downloadFilename}
+                onClick={trackDownload}
                 className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-sm font-semibold text-black bg-white rounded-xl hover:bg-neutral-200 active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0"
               >
                 <ArrowDownToLine className="w-4 h-4" aria-hidden="true" />

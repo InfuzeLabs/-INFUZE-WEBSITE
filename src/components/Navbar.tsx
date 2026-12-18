@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import { InfuzeLogo } from './InfuzeLogo';
+import { trackDownload } from '../utils/tracking';
 import { SITE_CONFIG } from '../config/site';
 
 interface NavbarProps {
@@ -86,6 +87,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <a
             href={downloadHref}
             download={downloadFilename}
+            onClick={trackDownload}
             className="px-4 py-2 text-xs font-semibold text-black bg-white rounded-lg hover:bg-neutral-200 active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0"
           >
             Download APK
