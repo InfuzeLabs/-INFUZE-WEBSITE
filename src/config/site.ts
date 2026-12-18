@@ -1,7 +1,7 @@
 export const SITE_CONFIG = {
   name: 'INFUZE',
   tagline: 'Your Cinema. Your Way.',
-  canonicalUrl: 'https://infuze.app',
+  canonicalUrl: 'https://infuze-website.pages.dev',
   githubUrl: 'https://github.com/ansarirafea97-tech/INFUZE',
   githubReleasesUrl: 'https://github.com/ansarirafea97-tech/INFUZE/releases',
   githubIssuesUrl: 'https://github.com/ansarirafea97-tech/INFUZE/issues',

@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# Replace https://infuze.app if deploying to a different domain
-Sitemap: https://infuze.app/sitemap.xml
+Sitemap: https://infuze-website.pages.dev/sitemap.xml
