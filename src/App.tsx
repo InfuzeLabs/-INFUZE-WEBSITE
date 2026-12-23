@@ -3,6 +3,7 @@ import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ExperienceSection } from './components/ExperienceSection';
 import { FeaturesSection } from './components/FeaturesSection';
+import { ReviewsSection } from './components/ReviewsSection';
 import { ReleaseAndInstallSection } from './components/ReleaseAndInstallSection';
 import { AdminModal } from './components/AdminModal';
 import { RELEASE_CONFIG } from './config/site';
@@ -48,6 +49,7 @@ export default function App() {
         />
         <ExperienceSection />
         <FeaturesSection />
+        <ReviewsSection />
         <ReleaseAndInstallSection
           downloadHref={RELEASE_CONFIG.apkDownloadUrl}
           downloadFilename={RELEASE_CONFIG.apkFilename}

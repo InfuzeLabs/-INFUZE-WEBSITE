@@ -10,6 +10,7 @@ const __dirname = path.dirname(__filename);
 
 const DATA_DIR = path.resolve(__dirname, 'data');
 const DOWNLOADS_FILE = path.join(DATA_DIR, 'downloads.json');
+const REVIEWS_FILE = path.join(DATA_DIR, 'reviews.json');
 
 // Ensure data directory exists
 if (!fs.existsSync(DATA_DIR)) {
@@ -21,10 +22,25 @@ if (!fs.existsSync(DOWNLOADS_FILE)) {
   fs.writeFileSync(DOWNLOADS_FILE, JSON.stringify([], null, 2), 'utf-8');
 }
 
+// Ensure reviews json exists
+if (!fs.existsSync(REVIEWS_FILE)) {
+  fs.writeFileSync(REVIEWS_FILE, JSON.stringify([], null, 2), 'utf-8');
+}
+
 interface DownloadEvent {
   id: string;
   timestamp: number;
   userAgent?: string;
+}
+
+interface Review {
+  id: string;
+  name: string;
+  rating: number;
+  comment: string;
+  createdAt: number;
+  status: 'pending' | 'approved' | 'rejected';
+  ip?: string;
 }
 
 function readDownloads(): DownloadEvent[] {
@@ -41,6 +57,23 @@ function writeDownloads(events: DownloadEvent[]) {
     fs.writeFileSync(DOWNLOADS_FILE, JSON.stringify(events, null, 2), 'utf-8');
   } catch (err) {
     console.error('Failed to write downloads data:', err);
+  }
+}
+
+function readReviews(): Review[] {
+  try {
+    const data = fs.readFileSync(REVIEWS_FILE, 'utf-8');
+    return JSON.parse(data);
+  } catch {
+    return [];
+  }
+}
+
+function writeReviews(reviews: Review[]) {
+  try {
+    fs.writeFileSync(REVIEWS_FILE, JSON.stringify(reviews, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Failed to write reviews data:', err);
   }
 }
 
@@ -109,7 +142,7 @@ async function startServer() {
   });
 
   // 4. Admin Logout
-  postLogout: app.post('/api/admin/logout', (req, res) => {
+  app.post('/api/admin/logout', (req, res) => {
     res.clearCookie('infuze_admin_session');
     res.json({ success: true });
   });
@@ -121,7 +154,6 @@ async function startServer() {
       const now = Date.now();
       const oneDayMs = 24 * 60 * 60 * 1000;
       
-      // Calculate start of today (UTC)
       const todayDate = new Date(now);
       todayDate.setUTCHours(0, 0, 0, 0);
       const todayStart = todayDate.getTime();
@@ -134,7 +166,6 @@ async function startServer() {
       const last7Days = events.filter((e) => e.timestamp >= sevenDaysAgo).length;
       const last30Days = events.filter((e) => e.timestamp >= thirtyDaysAgo).length;
 
-      // Recent 50 events sorted descending
       const recent = [...events]
         .sort((a, b) => b.timestamp - a.timestamp)
         .slice(0, 50);
@@ -148,6 +179,142 @@ async function startServer() {
       });
     } catch (err) {
       res.status(500).json({ error: 'Failed to retrieve stats' });
+    }
+  });
+
+  // 6. Get Approved Reviews (Public)
+  app.get('/api/reviews', (req, res) => {
+    try {
+      const reviews = readReviews();
+      const approved = reviews.filter((r) => r.status === 'approved');
+      
+      const totalReviews = approved.length;
+      const avgRating =
+        totalReviews > 0
+          ? Number(
+              (
+                approved.reduce((sum, r) => sum + r.rating, 0) / totalReviews
+              ).toFixed(1)
+            )
+          : 0;
+
+      // Return sorted by newest first
+      const sortedReviews = [...approved].sort(
+        (a, b) => b.createdAt - a.createdAt
+      );
+
+      res.json({
+        reviews: sortedReviews,
+        avgRating,
+        totalReviews,
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to retrieve reviews' });
+    }
+  });
+
+  // 7. Submit Review (Public with validation & rate limiting)
+  app.post('/api/reviews', (req, res) => {
+    try {
+      const { name, rating, comment } = req.body;
+      const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
+
+      // Validation
+      if (!name || typeof name !== 'string' || name.trim().length === 0 || name.trim().length > 50) {
+        return res.status(400).json({ error: 'Display name is required (max 50 characters).' });
+      }
+      const numRating = Number(rating);
+      if (!numRating || isNaN(numRating) || numRating < 1 || numRating > 5) {
+        return res.status(400).json({ error: 'Rating must be between 1 and 5 stars.' });
+      }
+      if (!comment || typeof comment !== 'string' || comment.trim().length === 0 || comment.trim().length > 500) {
+        return res.status(400).json({ error: 'Review comment is required (max 500 characters).' });
+      }
+
+      const reviews = readReviews();
+
+      // Simple rate limiting: check if IP submitted in the last 60 seconds
+      const now = Date.now();
+      const recentSubmission = reviews.find(
+        (r) => r.ip === clientIp && now - r.createdAt < 60 * 1000
+      );
+      if (recentSubmission) {
+        return res.status(429).json({ error: 'Please wait a minute before submitting another review.' });
+      }
+
+      const newReview: Review = {
+        id: 'rev_' + Math.random().toString(36).substr(2, 9) + now.toString(36),
+        name: name.trim(),
+        rating: Math.round(numRating),
+        comment: comment.trim(),
+        createdAt: now,
+        status: 'pending',
+        ip: String(clientIp),
+      };
+
+      reviews.push(newReview);
+      writeReviews(reviews);
+
+      res.json({
+        success: true,
+        message: 'Review submitted successfully! It will appear publicly after admin approval.',
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to submit review' });
+    }
+  });
+
+  // 8. Get All Reviews (Admin only)
+  app.get('/api/admin/reviews', requireAdmin, (req, res) => {
+    try {
+      const reviews = readReviews();
+      const sorted = [...reviews].sort((a, b) => b.createdAt - a.createdAt);
+      res.json({ reviews: sorted });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to retrieve admin reviews' });
+    }
+  });
+
+  // 9. Update Review Status (Admin only: approve / reject)
+  app.post('/api/admin/reviews/:id/status', requireAdmin, (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+
+      if (!['approved', 'rejected', 'pending'].includes(status)) {
+        return res.status(400).json({ error: 'Invalid review status' });
+      }
+
+      const reviews = readReviews();
+      const index = reviews.findIndex((r) => r.id === id);
+      if (index === -1) {
+        return res.status(404).json({ error: 'Review not found' });
+      }
+
+      reviews[index].status = status;
+      writeReviews(reviews);
+
+      res.json({ success: true, review: reviews[index] });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to update review status' });
+    }
+  });
+
+  // 10. Delete Review (Admin only)
+  app.delete('/api/admin/reviews/:id', requireAdmin, (req, res) => {
+    try {
+      const { id } = req.params;
+      const reviews = readReviews();
+      const filtered = reviews.filter((r) => r.id !== id);
+
+      if (filtered.length === reviews.length) {
+        return res.status(404).json({ error: 'Review not found' });
+      }
+
+      writeReviews(filtered);
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to delete review' });
     }
   });
 
