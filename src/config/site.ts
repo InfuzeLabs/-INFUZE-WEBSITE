@@ -2,50 +2,41 @@ export const SITE_CONFIG = {
   name: 'INFUZE',
   tagline: 'Your Cinema. Your Way.',
   canonicalUrl: 'https://infuze-website.pages.dev',
-  githubUrl: 'https://github.com/ansarirafea97-tech/INFUZE',
-  githubReleasesUrl: 'https://github.com/ansarirafea97-tech/INFUZE/releases',
-  githubIssuesUrl: 'https://github.com/ansarirafea97-tech/INFUZE/issues',
+  githubRepo: 'InfuzeLabs/INFUZE',
+  githubUrl: 'https://github.com/InfuzeLabs/INFUZE',
+  githubReleasesUrl: 'https://github.com/InfuzeLabs/INFUZE/releases',
+  githubLatestReleaseUrl: 'https://github.com/InfuzeLabs/INFUZE/releases/latest',
+  githubIssuesUrl: 'https://github.com/InfuzeLabs/INFUZE/issues',
   contactEmailPlaceholder: 'contact@infuze.app',
   year: 2026,
 } as const;
 
-/**
- * ============================================================================
- * LATEST APK RELEASE CONFIGURATION
- * ============================================================================
- * Direct GitHub Release asset URL for the latest signed INFUZE Android APK.
- */
-export const RELEASE_CONFIG = {
-  apkDownloadUrl:
-    'https://github.com/ansarirafea97-tech/INFUZE/releases/download/V2.8.5/app-release-2-signed.apk',
-  apkFilename: 'app-release-2-signed.apk',
-  apkSizeLabel: '21.2 MB',
-  versionLabel: 'INFUZE v2.8.5',
-  releaseDateLabel: 'December 14, 2026',
+export const RELEASE_METADATA = {
   platformLabel: 'Android Signed APK',
-  sha256:
-    'bfd04ad3fd20b3740d0e9637b5978d57386555018268a5bd91b697975097888c',
-  whatsNew: [
-    {
-      id: 'note-1',
-      title: 'Skip Intro for TV episodes',
-      detail:
-        'Added Skip Intro support for TV episodes with improved Skip Intro button visibility and behavior.',
-    },
-    {
-      id: 'note-2',
-      title: 'Refined video player UI & controls',
-      detail:
-        'Refined player controls visibility and auto-hide behavior alongside improved video player UI and background blur.',
-    },
-    {
-      id: 'note-3',
-      title: 'Stability & performance improvements',
-      detail:
-        'Various bug fixes and playback performance improvements across Android devices.',
-    },
-  ],
+  fallbackReleasesUrl: SITE_CONFIG.githubLatestReleaseUrl,
 } as const;
+
+export interface WhatsNewItem {
+  id: string;
+  title: string;
+  detail?: string;
+}
+
+export interface LatestReleaseInfo {
+  tagName: string;
+  versionNumber: string;
+  shortVersionLabel: string;
+  versionLabel: string;
+  releaseDateLabel: string;
+  publishedAt: string;
+  htmlUrl: string;
+  apkDownloadUrl: string | null;
+  apkFilename: string | null;
+  apkSizeBytes: number | null;
+  apkSizeLabel: string | null;
+  sha256: string | null;
+  whatsNew: WhatsNewItem[];
+}
 
 export interface ScreenshotSlot {
   id: string;

@@ -9,11 +9,13 @@ import { trackDownload } from '../utils/tracking';
 interface HeroSectionProps {
   downloadHref: string;
   downloadFilename: string;
+  onDownloadClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   downloadHref,
   downloadFilename,
+  onDownloadClick,
 }) => {
   const [backdropFailed, setBackdropFailed] = useState(false);
 
@@ -95,7 +97,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <a
                 href={downloadHref}
                 download={downloadFilename}
-                onClick={trackDownload}
+                onClick={onDownloadClick ?? trackDownload}
                 className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-sm font-semibold text-black bg-white rounded-xl hover:bg-neutral-200 active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0"
               >
                 <ArrowDownToLine className="w-4 h-4" aria-hidden="true" />

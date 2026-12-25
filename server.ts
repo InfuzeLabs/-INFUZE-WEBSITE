@@ -88,6 +88,105 @@ const ADMIN_USER = process.env.ADMIN_USERNAME || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASSWORD || 'infuze_secure_admin_2026';
 const SESSION_TOKEN = 'infuze_admin_auth_token_secret_9988';
 
+const GITHUB_REPO = 'InfuzeLabs/INFUZE';
+const RELEASE_CACHE_TTL_MS = 5 * 60 * 1000;
+
+interface NormalizedReleaseResponse {
+  tagName: string;
+  name: string;
+  publishedAt: string;
+  body: string;
+  htmlUrl: string;
+  apkUrl: string | null;
+  apkFilename: string | null;
+  apkSizeBytes: number | null;
+  sha256: string | null;
+}
+
+let cachedRelease: { fetchedAt: number; data: NormalizedReleaseResponse } | null = null;
+
+function pickStableApkRelease(releases: any[]): any | null {
+  if (!Array.isArray(releases)) return null;
+  const stable = releases.filter((r) => r && !r.draft && !r.prerelease);
+  if (stable.length === 0) return null;
+
+  const withApk = stable.find(
+    (r) =>
+      Array.isArray(r.assets) &&
+      r.assets.some(
+        (a: any) =>
+          (typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk')) ||
+          a.content_type === 'application/vnd.android.package-archive'
+      )
+  );
+
+  return withApk || stable[0];
+}
+
+function normalizeGitHubRelease(release: any): NormalizedReleaseResponse {
+  const assets = Array.isArray(release.assets) ? release.assets : [];
+  const apkAsset =
+    assets.find(
+      (a: any) => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk')
+    ) ||
+    assets.find(
+      (a: any) => a.content_type === 'application/vnd.android.package-archive'
+    ) ||
+    null;
+
+  const digest =
+    apkAsset && typeof apkAsset.digest === 'string' ? apkAsset.digest : '';
+  const sha256 = digest.startsWith('sha256:')
+    ? digest.slice('sha256:'.length)
+    : null;
+
+  return {
+    tagName: release.tag_name || '',
+    name: release.name || release.tag_name || '',
+    publishedAt: release.published_at || release.created_at || '',
+    body: typeof release.body === 'string' ? release.body : '',
+    htmlUrl:
+      release.html_url || `https://github.com/${GITHUB_REPO}/releases/latest`,
+    apkUrl: apkAsset ? apkAsset.browser_download_url : null,
+    apkFilename: apkAsset ? apkAsset.name : null,
+    apkSizeBytes:
+      apkAsset && typeof apkAsset.size === 'number' ? apkAsset.size : null,
+    sha256,
+  };
+}
+
+async function fetchLatestGitHubRelease(): Promise<NormalizedReleaseResponse> {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'INFUZE-Website',
+  };
+
+  const listRes = await fetch(
+    `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=10`,
+    { headers }
+  );
+
+  if (listRes.ok) {
+    const releases = (await listRes.json()) as any[];
+    const chosen = pickStableApkRelease(releases);
+    if (chosen) {
+      return normalizeGitHubRelease(chosen);
+    }
+  }
+
+  const latestRes = await fetch(
+    `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
+    { headers }
+  );
+
+  if (!latestRes.ok) {
+    throw new Error(`GitHub API error: ${latestRes.status}`);
+  }
+
+  const latest = await latestRes.json();
+  return normalizeGitHubRelease(latest);
+}
+
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
@@ -104,6 +203,30 @@ async function startServer() {
       res.status(401).json({ error: 'Unauthorized access' });
     }
   };
+
+  // 0. Latest Stable GitHub Release (Public, cached for 5 minutes)
+  app.get('/api/release/latest', async (_req, res) => {
+    if (
+      cachedRelease &&
+      Date.now() - cachedRelease.fetchedAt < RELEASE_CACHE_TTL_MS
+    ) {
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      return res.json(cachedRelease.data);
+    }
+
+    try {
+      const data = await fetchLatestGitHubRelease();
+      cachedRelease = { fetchedAt: Date.now(), data };
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      return res.json(data);
+    } catch {
+      if (cachedRelease) {
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        return res.json(cachedRelease.data);
+      }
+      return res.status(502).json({ error: 'Failed to fetch latest GitHub release' });
+    }
+  });
 
   // 1. Track download start
   app.post('/api/downloads/track', (req, res) => {

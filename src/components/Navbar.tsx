@@ -7,6 +7,7 @@ import { SITE_CONFIG } from '../config/site';
 interface NavbarProps {
   downloadHref: string;
   downloadFilename: string;
+  onDownloadClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
 const NAV_LINKS = [
@@ -20,6 +21,7 @@ const NAV_LINKS = [
 export const Navbar: React.FC<NavbarProps> = ({
   downloadHref,
   downloadFilename,
+  onDownloadClick,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -87,7 +89,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <a
             href={downloadHref}
             download={downloadFilename}
-            onClick={trackDownload}
+            onClick={onDownloadClick ?? trackDownload}
             className="px-4 py-2 text-xs font-semibold text-black bg-white rounded-lg hover:bg-neutral-200 active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0"
           >
             Download APK
