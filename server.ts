@@ -39,7 +39,7 @@ interface Review {
   rating: number;
   comment: string;
   createdAt: number;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'approved' | 'rejected';
   ip?: string;
 }
 
@@ -75,6 +75,13 @@ function writeReviews(reviews: Review[]) {
   } catch (err) {
     console.error('Failed to write reviews data:', err);
   }
+}
+
+// Inappropriate content filter
+const BANNED_WORDS = ['spam', 'scam', 'viagra', 'casino', 'fuck', 'shit', 'bitch', 'cunt', 'asshole'];
+function containsInappropriateContent(text: string): boolean {
+  const lower = text.toLowerCase();
+  return BANNED_WORDS.some((word) => lower.includes(word));
 }
 
 const ADMIN_USER = process.env.ADMIN_USERNAME || 'admin';
@@ -198,7 +205,6 @@ async function startServer() {
             )
           : 0;
 
-      // Return sorted by newest first
       const sortedReviews = [...approved].sort(
         (a, b) => b.createdAt - a.createdAt
       );
@@ -213,7 +219,7 @@ async function startServer() {
     }
   });
 
-  // 7. Submit Review (Public with validation & rate limiting)
+  // 7. Submit Review (Public: auto-approved with validation, rate limiting & profanity filter)
   app.post('/api/reviews', (req, res) => {
     try {
       const { name, rating, comment } = req.body;
@@ -231,9 +237,14 @@ async function startServer() {
         return res.status(400).json({ error: 'Review comment is required (max 500 characters).' });
       }
 
+      // Inappropriate content filtering
+      if (containsInappropriateContent(name) || containsInappropriateContent(comment)) {
+        return res.status(400).json({ error: 'Your review contains restricted language or inappropriate content.' });
+      }
+
       const reviews = readReviews();
 
-      // Simple rate limiting: check if IP submitted in the last 60 seconds
+      // Rate limiting: check if IP submitted in the last 60 seconds
       const now = Date.now();
       const recentSubmission = reviews.find(
         (r) => r.ip === clientIp && now - r.createdAt < 60 * 1000
@@ -248,16 +259,31 @@ async function startServer() {
         rating: Math.round(numRating),
         comment: comment.trim(),
         createdAt: now,
-        status: 'pending',
+        status: 'approved', // Automatically published immediately
         ip: String(clientIp),
       };
 
       reviews.push(newReview);
       writeReviews(reviews);
 
+      // Compute updated stats
+      const approved = reviews.filter((r) => r.status === 'approved');
+      const totalReviews = approved.length;
+      const avgRating =
+        totalReviews > 0
+          ? Number(
+              (
+                approved.reduce((sum, r) => sum + r.rating, 0) / totalReviews
+              ).toFixed(1)
+            )
+          : 0;
+
       res.json({
         success: true,
-        message: 'Review submitted successfully! It will appear publicly after admin approval.',
+        message: 'Review published successfully!',
+        review: newReview,
+        avgRating,
+        totalReviews,
       });
     } catch (err) {
       res.status(500).json({ error: 'Failed to submit review' });
@@ -275,32 +301,7 @@ async function startServer() {
     }
   });
 
-  // 9. Update Review Status (Admin only: approve / reject)
-  app.post('/api/admin/reviews/:id/status', requireAdmin, (req, res) => {
-    try {
-      const { id } = req.params;
-      const { status } = req.body;
-
-      if (!['approved', 'rejected', 'pending'].includes(status)) {
-        return res.status(400).json({ error: 'Invalid review status' });
-      }
-
-      const reviews = readReviews();
-      const index = reviews.findIndex((r) => r.id === id);
-      if (index === -1) {
-        return res.status(404).json({ error: 'Review not found' });
-      }
-
-      reviews[index].status = status;
-      writeReviews(reviews);
-
-      res.json({ success: true, review: reviews[index] });
-    } catch (err) {
-      res.status(500).json({ error: 'Failed to update review status' });
-    }
-  });
-
-  // 10. Delete Review (Admin only)
+  // 9. Delete Review (Admin only)
   app.delete('/api/admin/reviews/:id', requireAdmin, (req, res) => {
     try {
       const { id } = req.params;

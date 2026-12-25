@@ -7,7 +7,7 @@ interface ReviewItem {
   rating: number;
   comment: string;
   createdAt: number;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'approved' | 'rejected';
 }
 
 export const ReviewsSection: React.FC = () => {
@@ -70,13 +70,30 @@ export const ReviewsSection: React.FC = () => {
 
       const data = await res.json();
       if (res.ok) {
-        setFormSuccess(data.message || 'Review submitted successfully!');
+        setFormSuccess(data.message || 'Review published successfully!');
         setName('');
         setComment('');
         setRating(5);
         setShowForm(false);
+
+        // Instantly update reviews, avgRating, and totalReviews without refreshing page
+        if (data.review) {
+          const updatedReviews = [data.review, ...reviews];
+          setReviews(updatedReviews);
+          if (typeof data.avgRating === 'number' && typeof data.totalReviews === 'number') {
+            setAvgRating(data.avgRating);
+            setTotalReviews(data.totalReviews);
+          } else {
+            const newTotal = updatedReviews.length;
+            const newSum = updatedReviews.reduce((sum, r) => sum + r.rating, 0);
+            setTotalReviews(newTotal);
+            setAvgRating(newTotal > 0 ? Number((newSum / newTotal).toFixed(1)) : 0);
+          }
+        } else {
+          fetchReviews();
+        }
       } else {
-        setFormError(data.error || 'Failed to submit review.');
+        setFormError(data.error || 'Failed to publish review.');
       }
     } catch {
       setFormError('Network error. Please try again.');
@@ -164,7 +181,7 @@ export const ReviewsSection: React.FC = () => {
           </div>
 
           <div className="text-xs text-neutral-400 text-center md:text-right max-w-xs">
-            All reviews are moderated for authenticity and compliance with community standards before public publication.
+            Valid reviews are automatically published immediately. Protected with server-side validation and rate limiting.
           </div>
         </div>
 
@@ -258,7 +275,7 @@ export const ReviewsSection: React.FC = () => {
                   className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold text-black bg-white rounded-xl hover:bg-neutral-200 active:scale-[0.98] transition-all duration-150 disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{submitting ? 'Submitting...' : 'Submit Review'}</span>
+                  <span>{submitting ? 'Publishing...' : 'Submit & Publish'}</span>
                 </button>
               </div>
             </form>

@@ -1,3 +1,9 @@
+const BANNED_WORDS = ['spam', 'scam', 'viagra', 'casino', 'fuck', 'shit', 'bitch', 'cunt', 'asshole'];
+function containsInappropriateContent(text) {
+  const lower = text.toLowerCase();
+  return BANNED_WORDS.some((word) => lower.includes(word));
+}
+
 export async function onRequestGet(context) {
   try {
     const kv = context.env.INFUZE_KV;
@@ -72,6 +78,13 @@ export async function onRequestPost(context) {
       });
     }
 
+    if (containsInappropriateContent(name) || containsInappropriateContent(comment)) {
+      return new Response(JSON.stringify({ error: 'Your review contains restricted language or inappropriate content.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const raw = await kv.get('reviews');
     const reviews = raw ? JSON.parse(raw) : [];
 
@@ -92,17 +105,31 @@ export async function onRequestPost(context) {
       rating: Math.round(numRating),
       comment: comment.trim(),
       createdAt: now,
-      status: 'pending',
+      status: 'approved', // Auto-published immediately
       ip: clientIp,
     };
 
     reviews.push(newReview);
     await kv.put('reviews', JSON.stringify(reviews));
 
+    const approved = reviews.filter((r) => r.status === 'approved');
+    const totalReviews = approved.length;
+    const avgRating =
+      totalReviews > 0
+        ? Number(
+            (
+              approved.reduce((sum, r) => sum + r.rating, 0) / totalReviews
+            ).toFixed(1)
+          )
+        : 0;
+
     return new Response(
       JSON.stringify({
         success: true,
-        message: 'Review submitted successfully! It will appear publicly after admin approval.',
+        message: 'Review published successfully!',
+        review: newReview,
+        avgRating,
+        totalReviews,
       }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
