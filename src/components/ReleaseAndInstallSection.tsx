@@ -14,6 +14,7 @@ import {
   SITE_CONFIG,
 } from '../config/site';
 import { InfuzeLogo } from './InfuzeLogo';
+import { Footer } from './Footer';
 import { trackDownload } from '../utils/tracking';
 
 interface ReleaseAndInstallSectionProps {
@@ -24,6 +25,7 @@ interface ReleaseAndInstallSectionProps {
   releaseLoading: boolean;
   releaseError: string | null;
   onRetryRelease: () => void;
+  onNavigate?: (href: string) => void;
 }
 
 export const ReleaseAndInstallSection: React.FC<
@@ -36,12 +38,13 @@ export const ReleaseAndInstallSection: React.FC<
   releaseLoading,
   releaseError,
   onRetryRelease,
+  onNavigate,
 }) => {
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(SITE_CONFIG.contactEmailPlaceholder);
+      await navigator.clipboard.writeText(SITE_CONFIG.supportEmail);
       setCopiedEmail(true);
       window.setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
@@ -372,18 +375,18 @@ export const ReleaseAndInstallSection: React.FC<
                 </div>
 
                 <div className="border-t border-white/[0.1] pt-4">
-                  <p className="text-xs text-neutral-500 mb-2">Email (Placeholder)</p>
+                  <p className="text-xs text-neutral-500 mb-2">Support Email</p>
                   <div className="flex items-center gap-2">
                     <a
-                      href={`mailto:${SITE_CONFIG.contactEmailPlaceholder}`}
+                      href={`mailto:${SITE_CONFIG.supportEmail}`}
                       className="text-sm font-medium text-white hover:text-neutral-300 transition-colors truncate"
                     >
-                      {SITE_CONFIG.contactEmailPlaceholder}
+                      {SITE_CONFIG.supportEmail}
                     </a>
                     <button
                       type="button"
                       onClick={handleCopyEmail}
-                      aria-label="Copy contact email address"
+                      aria-label="Copy support email address"
                       className="inline-flex items-center justify-center w-7 h-7 rounded-md text-neutral-400 hover:text-white hover:bg-white/[0.08] transition-colors shrink-0"
                     >
                       {copiedEmail ? (
@@ -393,9 +396,23 @@ export const ReleaseAndInstallSection: React.FC<
                       )}
                     </button>
                   </div>
-                  <p className="mt-1.5 text-xs text-neutral-500">
-                    {copiedEmail ? 'Email copied' : 'General inquiries'}
-                  </p>
+                  <div className="mt-2 flex items-center justify-between">
+                    <span className="text-xs text-neutral-500">
+                      {copiedEmail ? 'Email copied' : 'Direct developer support'}
+                    </span>
+                    <a
+                      href="/contact"
+                      onClick={(e) => {
+                        if (onNavigate) {
+                          e.preventDefault();
+                          onNavigate('/contact');
+                        }
+                      }}
+                      className="text-xs font-medium text-neutral-300 hover:text-white transition-colors underline underline-offset-4"
+                    >
+                      Contact details
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
@@ -403,61 +420,8 @@ export const ReleaseAndInstallSection: React.FC<
         </div>
       </section>
 
-      {/* Quiet Minimal Footer */}
-      <footer className="border-t border-white/[0.08] py-12">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <InfuzeLogo size="sm" />
-            <div>
-              <p className="font-display text-sm font-semibold tracking-[0.14em] text-white">
-                {SITE_CONFIG.name}
-              </p>
-              <p className="text-xs text-neutral-500">{SITE_CONFIG.tagline}</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-neutral-500">
-            <a href="#about" className="hover:text-white transition-colors">
-              Overview
-            </a>
-            <a href="#screenshots" className="hover:text-white transition-colors">
-              Screenshots
-            </a>
-            <a href="#features" className="hover:text-white transition-colors">
-              Features
-            </a>
-            <a href="#releases" className="hover:text-white transition-colors">
-              Releases
-            </a>
-            <a href="#install" className="hover:text-white transition-colors">
-              Install
-            </a>
-            <a
-              href={SITE_CONFIG.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-white transition-colors"
-            >
-              GitHub
-            </a>
-            <a
-              href="#admin"
-              className="hover:text-white transition-colors inline-flex items-center gap-1 text-neutral-500 hover:text-neutral-300"
-              title="Download Analytics Dashboard"
-            >
-              <Lock className="w-3 h-3" />
-              <span>Admin</span>
-            </a>
-          </div>
-        </div>
-
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 mt-8 pt-6 border-t border-white/[0.05] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-neutral-600">
-          <p>
-            &copy; {SITE_CONFIG.year} {SITE_CONFIG.name}. All rights reserved.
-          </p>
-          <p className="font-mono">{SITE_CONFIG.canonicalUrl}</p>
-        </div>
-      </footer>
+      {/* Shared Minimal Footer with Privacy, Terms, and Contact links */}
+      <Footer onNavigate={onNavigate} />
     </>
   );
 };

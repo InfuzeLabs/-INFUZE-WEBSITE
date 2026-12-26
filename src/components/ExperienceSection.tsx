@@ -86,10 +86,11 @@ export const ExperienceSection: React.FC = () => {
 
   return (
     <section
-      id="experience"
+      id="screenshots"
       aria-labelledby="experience-heading"
-      className="py-20 sm:py-28 border-t border-white/[0.08]"
+      className="py-20 sm:py-28 border-t border-white/[0.08] relative"
     >
+      <div id="experience" className="absolute -top-16 left-0" aria-hidden="true" />
       <div className="max-w-6xl mx-auto px-5 sm:px-8">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">

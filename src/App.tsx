@@ -6,25 +6,56 @@ import { FeaturesSection } from './components/FeaturesSection';
 import { ReviewsSection } from './components/ReviewsSection';
 import { ReleaseAndInstallSection } from './components/ReleaseAndInstallSection';
 import { AdminModal } from './components/AdminModal';
+import { Footer } from './components/Footer';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { TermsPage } from './pages/TermsPage';
+import { ContactPage } from './pages/ContactPage';
 import { SITE_CONFIG } from './config/site';
 import { useLatestRelease } from './hooks/useLatestRelease';
 import { trackDownload } from './utils/tracking';
 
+type AppRoute = '/' | '/privacy' | '/terms' | '/contact';
+
+function getNormalizedRoute(): AppRoute {
+  const pathname = window.location.pathname.toLowerCase().replace(/\/$/, '') || '/';
+  const hash = window.location.hash.toLowerCase();
+
+  if (pathname === '/privacy' || hash === '#privacy' || hash === '#/privacy') {
+    return '/privacy';
+  }
+  if (pathname === '/terms' || hash === '#terms' || hash === '#/terms') {
+    return '/terms';
+  }
+  if (pathname === '/contact' || hash === '#contact-us' || hash === '#/contact' || hash === '#contact') {
+    return '/contact';
+  }
+  return '/';
+}
+
 export default function App() {
+  const [route, setRoute] = useState<AppRoute>(getNormalizedRoute());
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const { release, loading, error, refetch } = useLatestRelease();
 
   useEffect(() => {
-    const handleHashChange = () => {
+    const handleUrlChange = () => {
       if (window.location.hash === '#admin') {
         setAdminModalOpen(true);
       }
+      const newRoute = getNormalizedRoute();
+      setRoute(newRoute);
     };
+
     if (window.location.hash === '#admin') {
       setAdminModalOpen(true);
     }
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+
+    window.addEventListener('popstate', handleUrlChange);
+    window.addEventListener('hashchange', handleUrlChange);
+    return () => {
+      window.removeEventListener('popstate', handleUrlChange);
+      window.removeEventListener('hashchange', handleUrlChange);
+    };
   }, []);
 
   const handleCloseAdmin = () => {
@@ -37,6 +68,61 @@ export default function App() {
       );
     }
   };
+
+  const navigate = useCallback((target: string) => {
+    if (target === '#admin') {
+      setAdminModalOpen(true);
+      return;
+    }
+
+    // Anchor on Home page or cross-page anchor
+    if (target.startsWith('#') || target.startsWith('/#')) {
+      const hash = target.startsWith('/#') ? target.slice(1) : target;
+      if (route !== '/') {
+        window.history.pushState({}, '', '/' + hash);
+        setRoute('/');
+        setTimeout(() => {
+          const el = document.querySelector(hash);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }, 60);
+      } else {
+        const el = document.querySelector(hash);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+      return;
+    }
+
+    // Direct path navigation
+    const targetPath = (target.toLowerCase().replace(/\/$/, '') || '/') as AppRoute;
+    if (targetPath === '/privacy' || targetPath === '/terms' || targetPath === '/contact' || targetPath === '/') {
+      window.history.pushState({}, '', targetPath);
+      setRoute(targetPath);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+
+    // Fallback
+    window.location.assign(target);
+  }, [route]);
+
+  // Update document title dynamically based on active route
+  useEffect(() => {
+    if (route === '/privacy') {
+      document.title = `Privacy Policy — ${SITE_CONFIG.name} | Android Media Player`;
+    } else if (route === '/terms') {
+      document.title = `Terms & Conditions — ${SITE_CONFIG.name} | Android Media Player`;
+    } else if (route === '/contact') {
+      document.title = `Contact Us — ${SITE_CONFIG.name} | Android Media Player`;
+    } else {
+      document.title = `${SITE_CONFIG.name} — ${SITE_CONFIG.tagline} | Android Media Player`;
+    }
+  }, [route]);
 
   const downloadHref =
     release?.apkDownloadUrl || SITE_CONFIG.githubLatestReleaseUrl;
@@ -72,31 +158,53 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-black text-white selection:bg-white selection:text-black">
+    <div className="min-h-screen bg-black text-white selection:bg-white selection:text-black flex flex-col justify-between">
       <Navbar
         downloadHref={downloadHref}
         downloadFilename={downloadFilename}
         onDownloadClick={handleDownloadClick}
+        currentPath={route}
+        onNavigate={navigate}
       />
 
-      <main>
-        <HeroSection
-          downloadHref={downloadHref}
-          downloadFilename={downloadFilename}
-          onDownloadClick={handleDownloadClick}
-        />
-        <ExperienceSection />
-        <FeaturesSection />
-        <ReviewsSection />
-        <ReleaseAndInstallSection
-          downloadHref={downloadHref}
-          downloadFilename={downloadFilename}
-          onDownloadClick={handleDownloadClick}
-          release={release}
-          releaseLoading={loading}
-          releaseError={error}
-          onRetryRelease={refetch}
-        />
+      <main className="flex-1">
+        {route === '/privacy' ? (
+          <>
+            <PrivacyPolicyPage onNavigate={navigate} />
+            <Footer onNavigate={navigate} />
+          </>
+        ) : route === '/terms' ? (
+          <>
+            <TermsPage onNavigate={navigate} />
+            <Footer onNavigate={navigate} />
+          </>
+        ) : route === '/contact' ? (
+          <>
+            <ContactPage onNavigate={navigate} />
+            <Footer onNavigate={navigate} />
+          </>
+        ) : (
+          <>
+            <HeroSection
+              downloadHref={downloadHref}
+              downloadFilename={downloadFilename}
+              onDownloadClick={handleDownloadClick}
+            />
+            <ExperienceSection />
+            <FeaturesSection />
+            <ReviewsSection />
+            <ReleaseAndInstallSection
+              downloadHref={downloadHref}
+              downloadFilename={downloadFilename}
+              onDownloadClick={handleDownloadClick}
+              release={release}
+              releaseLoading={loading}
+              releaseError={error}
+              onRetryRelease={refetch}
+              onNavigate={navigate}
+            />
+          </>
+        )}
       </main>
 
       <AdminModal isOpen={adminModalOpen} onClose={handleCloseAdmin} />

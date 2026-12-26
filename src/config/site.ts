@@ -7,7 +7,8 @@ export const SITE_CONFIG = {
   githubReleasesUrl: 'https://github.com/InfuzeLabs/INFUZE/releases',
   githubLatestReleaseUrl: 'https://github.com/InfuzeLabs/INFUZE/releases/latest',
   githubIssuesUrl: 'https://github.com/InfuzeLabs/INFUZE/issues',
-  contactEmailPlaceholder: 'contact@infuze.app',
+  supportEmail: 'ansarirafea97@gmail.com',
+  contactEmailPlaceholder: 'ansarirafea97@gmail.com',
   year: 2026,
 } as const;
 
@@ -37,53 +38,6 @@ export interface LatestReleaseInfo {
   sha256: string | null;
   whatsNew: WhatsNewItem[];
 }
-
-export interface ScreenshotSlot {
-  id: string;
-  tabLabel: string;
-  title: string;
-  caption: string;
-  aspect: 'landscape' | 'portrait';
-  imageSrc: string;
-  imageAlt: string;
-  placeholderSpec: string;
-}
-
-export const SCREENSHOT_SLOTS: ScreenshotSlot[] = [
-  {
-    id: 'playback',
-    tabLabel: 'Playback',
-    title: 'Widescreen Cinema Player',
-    caption:
-      'Edge-to-edge widescreen playback on pure black OLED glass with auto-hiding transport controls.',
-    aspect: 'landscape',
-    imageSrc: '/src/assets/images/screenshot_cinema_still_1797345338704.jpg',
-    imageAlt: 'Placeholder preview of INFUZE widescreen cinema playback screen on Android',
-    placeholderSpec: 'Screenshot Placeholder · 16:9 Landscape Capture',
-  },
-  {
-    id: 'library',
-    tabLabel: 'Library',
-    title: 'Curated Poster Library',
-    caption:
-      'Clean, clutter-free visual browsing for movies, series, and local device folders.',
-    aspect: 'portrait',
-    imageSrc: '/src/assets/images/screenshot_library_art_1797345342155.jpg',
-    imageAlt: 'Placeholder preview of INFUZE vertical poster library interface on Android',
-    placeholderSpec: 'Screenshot Placeholder · Portrait Mobile Capture',
-  },
-  {
-    id: 'details',
-    tabLabel: 'Details & Audio',
-    title: 'Title Details & Track Selection',
-    caption:
-      'Quick switching for multi-language audio tracks, embedded subtitles, and playback speed.',
-    aspect: 'landscape',
-    imageSrc: '/src/assets/images/screenshot_noir_still_1797345339201.jpg',
-    imageAlt: 'Placeholder preview of INFUZE title details and subtitle overlay on Android',
-    placeholderSpec: 'Screenshot Placeholder · 16:9 Overlay Capture',
-  },
-];
 
 export interface FeatureItem {
   number: string;
