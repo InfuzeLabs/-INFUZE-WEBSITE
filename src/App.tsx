@@ -12,7 +12,11 @@ import { TermsPage } from './pages/TermsPage';
 import { ContactPage } from './pages/ContactPage';
 import { SITE_CONFIG } from './config/site';
 import { useLatestRelease } from './hooks/useLatestRelease';
+import { usePopunder } from './hooks/usePopunder';
 import { trackDownload } from './utils/tracking';
+
+const POPUNDER_URL =
+  'https://pleased-report.com/b.3gVr0pPS3PpZv/bqmCV/JCZ/DA0G3QNbzskg0zMGzAIS1QLwT-cp3gOsT/Q/ztMcjYkF';
 
 type AppRoute = '/' | '/privacy' | '/terms' | '/contact';
 
@@ -36,6 +40,7 @@ export default function App() {
   const [route, setRoute] = useState<AppRoute>(getNormalizedRoute());
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const { release, loading, error, refetch } = useLatestRelease();
+  usePopunder(POPUNDER_URL, route === '/' && !adminModalOpen);
 
   useEffect(() => {
     const handleUrlChange = () => {
