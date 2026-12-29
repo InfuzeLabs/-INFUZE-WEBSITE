@@ -163,7 +163,7 @@ export const EXPERIENCE_SCREENSHOTS: ExperienceScreenshot[] = [
     id: 'movie-details',
     label: 'Movie Details',
     imageUrl:
-      'https://raw.githubusercontent.com/ansarirafea97-tech/INFUZE/main/Screenshot_20261215_204009_INFUZE.jpg',
+      '/assets/aistudio/Screenshot_20261229_184622_INFUZE_53c4676a.jpg',
     alt: 'INFUZE Movie Details screen on Android',
     orientation: 'portrait',
   },
